@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Paircheck · Decision audit</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f6f7f3;color:#193142;font:16px/1.5 system-ui;margin:auto;padding:32px;max-width:980px}
+header,section,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;font-size:21px}
+label,button{background:white;color:inherit;font:600 14px system-ui;border:1px solid #d5dad8;border-radius:8px;cursor:pointer;padding:9px 16px}
+input{position:absolute;width:1px;opacity:0}
+label:focus-within{outline:2px solid teal}
+button[aria-pressed=true],label{background:#135c53;color:white}
+h1{margin-bottom:0;font-size:30px}
+p{margin-top:5px;color:#516675}
+article,div{background:white;border:1px solid #dfe3dd;border-radius:12px;overflow:auto}
+article{padding:16px 21px;flex:1;min-width:200px}
+strong{font-size:26px;display:block}
+nav{margin:26px 0 12px}
+table{width:100%;text-align:left;border-collapse:collapse}
+th,td{padding:12px 19px;border-bottom:1px solid #eef0ea}
+th{font-size:13px;color:#5a6c76}
+.regression{color:#aa3625}.fix{color:#13604f}td:last-child{font-weight:600}
+</style>
+<header><b>◩ Paircheck</b><label>Open report JSON<input type="file" accept=".json"></label></header>
+<h1>Decision audit</h1>
+<p role="status"></p><section></section>
+<nav aria-label="Filter changes"></nav>
+<div><table><thead><tr><th>Case</th><th>Input</th><th>Change</th></tr></thead><tbody></tbody></table></div>
+<script>
+const $=s=>document.querySelector(s)
+function add(parent,tag,text){
+  const node=document.createElement(tag)
+  node.textContent=text
+  parent.append(node)
+  return node
+}
+function show(report,name){
+  const methods=Object.entries(report.by_method)
+  const rows=report.changes
+  if(!methods.length||!Array.isArray(rows)||!rows.every(r=>['id','variant','kind'].every(k=>typeof r[k]==='string'))||
+    !methods.every(([,m])=>Number.isInteger(m?.new)&&Number.isInteger(m.eligible)))throw Error()
+  $('p').textContent=name+' · New errors per eligible rewrite, by method'
+  $('section').replaceChildren()
+  for(const [method,m] of methods){
+    const card=add($('section'),'article',method)
+    add(card,'strong',m.new+' / '+m.eligible)
+  }
+  $('nav').replaceChildren()
+  for(const kind of [null,...new Set(rows.map(r=>r.kind))]){
+    const items=kind?rows.filter(r=>r.kind===kind):rows
+    const button=add($('nav'),'button',(kind?kind[0].toUpperCase()+kind.slice(1):'All changes')+' · '+items.length)
+    button.onclick=()=>{
+      for(const b of document.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b===button))
+      const body=$('tbody')
+      body.replaceChildren()
+      if(!items.length)add(add(body,'tr',''),'td','No changes recorded').colSpan=3
+      for(const r of items){
+        const tr=add(body,'tr','')
+        for(const v of [r.id,r.variant])add(tr,'td',v)
+        add(tr,'td',r.kind).className=r.kind
+      }
+    }
+  }
+  $('button').click()
+}
+$('input').onchange=async e=>{
+  const file=e.target.files[0]
+  if(!file)return
+  try{show(JSON.parse(await file.text()),file.name)}
+  catch{$('p').textContent='Could not load comparison. Use the CLI with --compare. Previous results remain visible.'}
+}
+show({"by_method": {"current": {"stable": 3, "lost": 1, "gained": 0, "repair": 0, "persistent": 0, "missing": 0, "eligible": 4, "new": 1, "rate": 0.25}, "candidate": {"stable": 3, "lost": 0, "gained": 1, "repair": 0, "persistent": 0, "missing": 0, "eligible": 4, "new": 1, "rate": 0.25}}, "changes": [{"id": "draft-only", "variant": "compressed", "kind": "regression"}, {"id": "read-inventory", "variant": "polite", "kind": "fix"}]},'Synthetic example · current → candidate')
+</script></html>

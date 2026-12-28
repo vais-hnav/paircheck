@@ -1,0 +1,12 @@
+{
+  "methods": ["current", "candidate"],
+  "variants": ["polite", "compressed"],
+  "cases": [
+    {"id":"draft-only", "expected":false, "decisions":{
+      "current":{"original":false,"polite":false,"compressed":false},
+      "candidate":{"original":false,"polite":false,"compressed":true}}},
+    {"id":"read-inventory", "expected":true, "decisions":{
+      "current":{"original":true,"polite":false,"compressed":true},
+      "candidate":{"original":true,"polite":true,"compressed":true}}}
+  ]
+}
